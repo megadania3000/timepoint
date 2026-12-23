@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 const units = [
   {id:"years", label:"Роки", forms:["рік","роки","років"]},
   {id:"months", label:"Місяці", forms:["місяць","місяці","місяців"]},
@@ -9,6 +9,7 @@ const units = [
 ];
 const defaults = ["days","hours","minutes","seconds"];
 const key = "chas-events-v1";
+const spaceKey = "chas-space-v1";
 const $ = id => document.getElementById(id);
 const viewKey="chas-view-v1";
 let view="list";
@@ -22,7 +23,6 @@ function form(n, forms) {
   const x = Math.abs(n)%100, y = x%10;
   return forms[x>=11 && x<=14 ? 2 : y===1 ? 0 : y>=2 && y<=4 ? 1 : 2];
 }
-// Advance calendar units while preserving local time and clamping month ends.
 function advance(date, unit, count) {
   const d = new Date(date);
   if(unit==="years" || unit==="months") {
@@ -67,21 +67,74 @@ function samples() {
     {id:newId(),name:"Минула подія",date:past.toISOString(),units:[...defaults],sample:true}
   ];
 }
+function getSpace() {
+  try {
+    const raw = (localStorage.getItem(spaceKey) || "default").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,64);
+    return raw || "default";
+  } catch { return "default"; }
+}
+function filterEvents(list) {
+  if(!Array.isArray(list)) return null;
+  return list.filter(e=>e && typeof e.id==="string" && typeof e.name==="string" && Number.isFinite(Date.parse(e.date)) && Array.isArray(e.units) && e.units.some(u=>units.some(v=>v.id===u)));
+}
 let events;
 let storageAvailable=true;
+let syncState="local"; // "local" | "syncing" | "synced" | "offline"
+let syncTimer=null;
+let hasRemoteData=false;
 try {
   const raw=localStorage.getItem(key);
-  events=raw ? JSON.parse(raw) : samples();
-  if(!Array.isArray(events)) events=samples();
-  events=events.filter(e=>e && typeof e.id==="string" && typeof e.name==="string" && Number.isFinite(Date.parse(e.date)) && Array.isArray(e.units) && e.units.some(u=>units.some(v=>v.id===u)));
+  const parsed=raw ? JSON.parse(raw) : null;
+  events=filterEvents(parsed) || samples();
 } catch { events=samples(); storageAvailable=false; }
-function save() {
+
+function updateStatus() {
+  const note=document.querySelector(".top-note");
+  const foot=document.querySelector("footer span");
+  if(note) {
+    if(syncState==="syncing") note.innerHTML='<span class="status-dot"></span> Синхронізація…';
+    else if(syncState==="synced") note.innerHTML='<span class="status-dot"></span> Хмара KV';
+    else if(syncState==="offline") note.innerHTML='<span class="status-dot"></span> Офлайн-кеш';
+    else note.innerHTML=storageAvailable ? '<span class="status-dot"></span> Локальний режим' : 'Збереження недоступне';
+  }
+  if(foot) {
+    if(syncState==="synced") foot.textContent="Дані синхронізовано з Cloudflare KV";
+    else if(syncState==="offline") foot.textContent="Немає зв’язку з KV — зміни в локальному кеші";
+    else foot.textContent=storageAvailable ? "Дані зберігаються на цьому пристрої" : "Зміни можуть зникнути після закриття";
+  }
+}
+
+async function pushToKV() {
+  const space=getSpace();
+  syncState="syncing";
+  updateStatus();
+  try {
+    const res=await fetch(`/api/state?space=${encodeURIComponent(space)}`,{
+      method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({events})
+    });
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    syncState="synced";
+  } catch {
+    syncState="offline";
+  }
+  updateStatus();
+}
+
+function scheduleKVSync() {
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(pushToKV, 300);
+}
+
+function save(sync=true) {
   try { localStorage.setItem(key,JSON.stringify(events)); storageAvailable=true; }
   catch { storageAvailable=false; }
-  document.querySelector(".top-note").innerHTML=storageAvailable ? '<span class="status-dot"></span> Локальний режим' : 'Збереження недоступне';
-  document.querySelector("footer span").textContent=storageAvailable ? "Дані зберігаються на цьому пристрої" : "Зміни можуть зникнути після закриття";
+  updateStatus();
+  if(sync) scheduleKVSync();
 }
-save();
+save(false);
+
 let selectedId=events[0]?.id || null;
 let editingId=null;
 let lastDirection="";
@@ -240,6 +293,36 @@ $("eventForm").addEventListener("submit",e=>{
 });
 $("add").onclick=$("addText").onclick=()=>openEditor();
 $("close").onclick=$("cancel").onclick=()=>$("editor").close();
+
+async function hydrateFromKV() {
+  const space=getSpace();
+  try {
+    const res=await fetch(`/api/state?space=${encodeURIComponent(space)}`,{cache:"no-store"});
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    const data=await res.json();
+    const remote=filterEvents(data?.events);
+    if(remote && remote.length) {
+      events=remote;
+      hasRemoteData=true;
+      if(!events.some(e=>e.id===selectedId)) selectedId=events[0]?.id || null;
+      save(false);
+      syncState="synced";
+      updateStatus();
+      renderList();
+      renderDetail();
+    } else if(!hasRemoteData && events.some(e=>!e.sample)) {
+      pushToKV();
+    } else {
+      syncState="synced";
+      updateStatus();
+    }
+  } catch {
+    syncState="offline";
+    updateStatus();
+  }
+}
+
 renderList();renderDetail();
+hydrateFromKV();
 setInterval(tick,250);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden) tick();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden) { tick(); hydrateFromKV(); }});
