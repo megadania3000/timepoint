@@ -1,11 +1,3 @@
-name = "timepoint"
-main = "src/worker.js"
-compatibility_date = "2026-12-01"
-
 [assets]
-directory = "./public"
+directory = "."
 binding = "ASSETS"
-
-[[kv_namespaces]]
-binding = "TIMEPOINT_KV"
-id = "ВСТАВ_ID_TIMEPOINT_KV"
