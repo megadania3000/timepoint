@@ -16,3 +16,27 @@ function removeCard(i){
   ],{duration:480,easing:"ease-in-out",fill:"forwards"}).finished.catch(() => {});
 }
 
+
+// Діалог залишається відкритим до завершення анімації виходу.
+function closeDialog(dialog) {
+  if (!dialog.open || dialog.classList.contains("closing")) return Promise.resolve();
+  if (calm) {
+    dialog.close();
+    return Promise.resolve();
+  }
+  return new Promise(resolve => {
+    const finish = () => {
+      dialog.removeEventListener("transitionend", onEnd);
+      clearTimeout(timer);
+      dialog.close();
+      dialog.classList.remove("closing");
+      resolve();
+    };
+    const onEnd = event => {
+      if (event.target === dialog && !event.pseudoElement && event.propertyName === "transform") finish();
+    };
+    const timer = setTimeout(finish, 380);
+    dialog.addEventListener("transitionend", onEnd);
+    dialog.classList.add("closing");
+  });
+}

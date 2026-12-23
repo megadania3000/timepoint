@@ -14,7 +14,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 button:active{transform:scale(.93)}
 .sq{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex:none}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#add{position:fixed;left:50%;translate:-50% 0;bottom:calc(env(safe-area-inset-bottom) + 20px);width:66px;height:66px;border-radius:22px}
+#add{position:fixed;z-index:10;left:50%;translate:-50% 0;bottom:calc(env(safe-area-inset-bottom) + 20px);width:66px;height:66px;border-radius:22px}
 #add svg{width:30px;height:30px}
 .empty{text-align:center;padding:40px 10px;color:var(--dim)}
 header{display:flex;align-items:center;gap:10px;margin:0 4px 16px}
@@ -44,7 +44,7 @@ button:disabled{opacity:.55;cursor:default}
   main{max-width:1376px}
   header{margin:0 0 24px;gap:12px}
   header h1{font-size:36px;font-weight:650;letter-spacing:-.6px}
-  #add{position:static;translate:none;width:auto;height:44px;padding:0 15px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;font-size:15px;font-weight:600;white-space:nowrap}
+  #add{position:static;z-index:auto;translate:none;width:auto;height:44px;padding:0 15px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;font-size:15px;font-weight:600;white-space:nowrap}
   #add svg{width:20px;height:20px}
   #add span{display:inline}
   #list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}

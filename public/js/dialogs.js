@@ -19,9 +19,10 @@ function draft() {
 function updatePreview() {
   const event = draft();
   const selected = event.units.some(Boolean);
-  $("save").disabled = !selected || !event.date;
+  const validDate = $("date").validity.valid;
+  $("save").disabled = !selected || !validDate;
   if (!selected) $("preview").textContent = "Вибери хоча б одну одиницю часу.";
-  else if (!event.date) $("preview").textContent = "Вибери дату.";
+  else if (!validDate) $("preview").textContent = "Вибери коректну дату.";
   else $("preview").textContent = countdown(event).map(part => part.value + " " + part.word).join(" · ");
 }
 
@@ -31,6 +32,7 @@ function openEditor(index) {
   $("head").textContent = item ? "Редагувати подію" : "Нова подія";
   $("title").value = item?.title ?? "";
   $("date").value = item?.date ?? "";
+  refreshDateLabel();
   const units = visibleUnits(item);
   checks.forEach((box, i) => box.checked = units[i]);
   updatePreview();
@@ -39,26 +41,27 @@ function openEditor(index) {
 
 $("form").oninput = updatePreview;
 $("add").onclick = () => openEditor(null);
-$("cancel").onclick = () => $("dlg").close();
+$("cancel").onclick = () => closeDialog($("dlg"));
 $("form").onsubmit = async event => {
   event.preventDefault();
-  if ($("save").disabled || busy) return;
+  if ($("save").disabled || busy || $("dlg").classList.contains("closing")) return;
   const updated = { ...editing, ...draft() };
   if (await commitState({ event: updated })) {
-    $("dlg").close();
+    await closeDialog($("dlg"));
     appear(items.findIndex(item => item.id === updated.id));
   }
 };
-$("no").onclick = () => $("confirm").close();
+$("no").onclick = () => closeDialog($("confirm"));
 $("yes").onclick = async () => {
-  if (!$("confirm").open || busy) return;
+  if (!$("confirm").open || busy || $("confirm").classList.contains("closing")) return;
   const index = items.findIndex(item => item.id === deleting);
   if (await commitState({ deleteId: deleting }, () => removeCard(index))) {
-    $("confirm").close();
+    await closeDialog($("confirm"));
   }
 };
 for (const dialog of document.querySelectorAll("dialog")) {
   dialog.addEventListener("cancel", event => {
-    if (busy) event.preventDefault();
+    event.preventDefault();
+    if (!busy) closeDialog(dialog);
   });
 }
