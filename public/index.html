@@ -797,6 +797,7 @@
     }
     .icon-action-btn:hover { background: var(--glass-surface); transform: translateY(-1px); }
     .icon-action-btn:active { transform: scale(0.95); }
+    .icon-action-btn:disabled { opacity: 0.6; cursor: wait; }
     .icon-action-btn.del { color: var(--danger); border-color: var(--danger-border); }
 
     /* ==========================================================================
@@ -1014,7 +1015,15 @@
       <aside class="panel">
         <div class="panel-head">
           <h2>Події</h2>
-          <button class="btn btn-primary" id="addInlineBtn" type="button" aria-label="Додати подію">+</button>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button class="btn icon-action-btn" id="refreshBtn" type="button" aria-label="Оновити події" title="Оновити з хмари">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                <polyline points="21 3 21 9 15 9"></polyline>
+              </svg>
+            </button>
+            <button class="btn btn-primary" id="addInlineBtn" type="button" aria-label="Додати подію">+</button>
+          </div>
         </div>
         <div class="event-list" id="eventList"></div>
       </aside>
@@ -1108,6 +1117,7 @@
     const DEFAULT_UNITS = ["days", "hours", "minutes", "seconds"];
     const STORAGE_KEY = "tp-events-v1";
     const INITIALIZED_KEY = "tp-initialized-v1";
+    const SPACE_KEY = "tp-space-v1";
     const THEME_KEY = "tp-theme-v1";
     const STYLE_KEY = "tp-style-v1";
     const VIEW_KEY = "tp-view-v1";
@@ -1378,12 +1388,66 @@
     let selectedId = events[0]?.id || null;
     let editingId = null;
     let pendingDeleteId = null;
+    let syncTimer = null;
+    let hasRemoteState = false;
 
-    function persist() {
+    function getSpace() {
+      try { return (localStorage.getItem(SPACE_KEY) || "default").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) || "default"; }
+      catch { return "default"; }
+    }
+
+    function setSyncStatus(text, tone = "local") {
+      const textEl = $("syncText");
+      const dotEl = $("syncDot");
+      if (textEl) textEl.textContent = text;
+      const colors = { synced: "#22b87a", syncing: "#f59f00", offline: "#fa5252", local: "#868e96" };
+      if (dotEl) dotEl.style.background = colors[tone] || colors.local;
+    }
+
+    async function pushState({ keepalive = false } = {}) {
+      setSyncStatus("Синхронізація…", "syncing");
+      try {
+        const res = await fetch(`/api/state?space=${encodeURIComponent(getSpace())}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          keepalive,
+          body: JSON.stringify({ events })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        hasRemoteState = true;
+        setSyncStatus("Хмара KV", "synced");
+      } catch { setSyncStatus("Офлайн-кеш", "offline"); }
+    }
+
+    function persist(sync = true) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
         localStorage.setItem(INITIALIZED_KEY, "1");
       } catch {}
+      if (sync) {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => { syncTimer = null; pushState(); }, 250);
+      }
+    }
+
+    async function pullState() {
+      try {
+        const res = await fetch(`/api/state?space=${encodeURIComponent(getSpace())}&t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (data && data.exists === true) {
+          events = normalizeList(data.events);
+          hasRemoteState = true;
+          if (!events.some((e) => e.id === selectedId)) selectedId = events[0]?.id || null;
+          persist(false);
+          renderAll();
+          setSyncStatus("Хмара KV", "synced");
+        } else if (!hasRemoteState && events.some((e) => !e.sample)) {
+          pushState();
+        } else {
+          setSyncStatus("Локальний режим", "local");
+        }
+      } catch { setSyncStatus("Офлайн-кеш", "offline"); }
     }
 
     function showDialogSafe(dialog) {
@@ -1430,7 +1494,7 @@
       const ev = events.find((e) => e.id === id);
       if (!ev) return;
       pendingDeleteId = id;
-      $("confirmText").textContent = `Подія «${ev.name}» буде видалена з цього пристрою.`;
+      $("confirmText").textContent = `Подія «${ev.name}» буде видалена з цього пристрою та хмари.`;
       showDialogSafe($("confirmDialog"));
     }
 
@@ -1665,7 +1729,7 @@
       if (editingId) events = events.map((x) => (x.id === editingId ? item : x));
       else events.unshift(item);
       selectedId = item.id;
-      persist();
+      persist(true);
       closeDialogSafe($("editorDialog"));
       renderAll();
       showToast(editingId ? "Подію оновлено" : "Подію додано");
@@ -1681,17 +1745,36 @@
       events = events.filter((e) => e.id !== pendingDeleteId);
       if (selectedId === pendingDeleteId) selectedId = events[0]?.id || null;
       pendingDeleteId = null;
-      persist();
+      persist(true);
       closeDialogSafe($("confirmDialog"));
       renderAll();
       showToast("Подію видалено");
+    });
+
+    $("refreshBtn").addEventListener("click", async () => {
+      const btn = $("refreshBtn");
+      btn.disabled = true;
+      setSyncStatus("Оновлення…", "syncing");
+      await pullState();
+      btn.disabled = false;
+      showToast("Синхронізовано");
     });
 
     $("addInlineBtn").addEventListener("click", () => openEditor());
     $("cancelBtn").addEventListener("click", () => closeDialogSafe($("editorDialog")));
 
     renderAll();
+    pullState();
     setInterval(tick, 250);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) pullState(); });
+    window.addEventListener("pageshow", () => { pullState(); });
+    window.addEventListener("pagehide", () => {
+      if (syncTimer) {
+        clearTimeout(syncTimer);
+        syncTimer = null;
+        pushState({ keepalive: true });
+      }
+    });
   </script>
 </body>
 </html>
