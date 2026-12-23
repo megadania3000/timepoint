@@ -1,0 +1,18 @@
+[data-style=skeuo]{--ink:#000;--dim:#6d6d72;--cell:#fff;--line:#a9abae;--num:#385487;--a:#c5ccd4;--b:#cbd2d8}
+[data-style=skeuo][data-theme=dark]{--ink:#fff;--dim:#a0a0a6;--cell:linear-gradient(#35373b,#26282b);--line:#0b0b0c;--num:#8fb4ee;--a:#2b2d31;--b:#303236}
+[data-style=skeuo] body{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+[data-style=skeuo] body::before{background:repeating-linear-gradient(90deg,var(--a) 0 4px,var(--b) 4px 7px)}
+[data-style=skeuo] header{margin:-20px -16px 18px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:linear-gradient(#b4c0d1,#8b9cb5 50%,#7e90ad 50%,#6e83a3);border-bottom:1px solid #2d3b52;box-shadow:0 1px 4px #0006}
+[data-style=skeuo][data-theme=dark] header{background:linear-gradient(#5a5c61,#35373b 50%,#1f2023 50%,#111214)}
+[data-style=skeuo] header h1{font-size:22px;color:#fff;text-shadow:0 -1px 0 #0007;padding-left:4px}
+[data-style=skeuo] .glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--cell);border:1px solid var(--line);box-shadow:0 1px 0 #ffffff40}
+[data-style=skeuo] .card{border-radius:10px}
+[data-style=skeuo] .sq,[data-style=skeuo] .row button,[data-style=skeuo] #add{border-radius:8px;color:#fff;border:1px solid #1f3560;background:linear-gradient(#8ca6d2,#506fa9 50%,#3d5f9d 50%,#4a6dab);box-shadow:inset 0 1px 0 #fff6,0 1px 2px #0006}
+[data-style=skeuo] #add{border-radius:14px}
+[data-style=skeuo] .row #cancel,[data-style=skeuo] .row #no{background:linear-gradient(#8a8f99,#565c68 50%,#454b57 50%,#525865);border-color:#22252b}
+[data-style=skeuo] .row .danger{background:linear-gradient(#e98a8f,#c9262f 50%,#b50f19 50%,#c4222b);border-color:#6d0a10}
+[data-style=skeuo] button:active{filter:brightness(.75)}
+[data-style=skeuo] .days{font-weight:700;color:var(--num)}
+[data-style=skeuo] .clock{color:var(--num)}
+[data-style=skeuo] input{background:#fff;color:#000;border:1px solid #8e8e93;border-radius:8px;box-shadow:inset 0 2px 4px #0004}
+[data-style=skeuo] dialog.glass{border-radius:14px;color:#fff;--dim:#dfe5f2;border:2px solid #d5dcea;background:linear-gradient(#56678f,#1c2c55 45%,#14234a);box-shadow:0 8px 30px #0009}

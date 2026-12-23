@@ -1,0 +1,10 @@
+dialog{margin:auto auto 12px;width:min(440px,calc(100% - 24px));border-radius:32px;padding:22px;color:var(--ink);background:color-mix(in srgb,var(--bg) 72%,transparent)}
+dialog::backdrop{background:#0005}
+label{display:block;margin-top:14px;font-size:13px;color:var(--dim)}
+input{width:100%;min-height:46px;margin-top:6px;padding:10px 14px;border-radius:14px;border:1px solid var(--edge);background:var(--glass);color:var(--ink);font:inherit}
+.row{display:flex;gap:10px;margin-top:20px}
+.row button{flex:1;height:48px;border-radius:16px}
+.row .primary{background:#2f6bff;color:#fff}
+#confirm{margin:auto;width:min(340px,calc(100% - 40px));text-align:center}
+#confirm p{margin-top:8px;color:var(--dim);overflow-wrap:anywhere}
+.row .danger{background:#e5354b;color:#fff}
