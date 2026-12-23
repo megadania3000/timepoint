@@ -40,16 +40,27 @@ function openEditor(index) {
 $("form").oninput = updatePreview;
 $("add").onclick = () => openEditor(null);
 $("cancel").onclick = () => $("dlg").close();
-$("form").onsubmit = event => {
-  if ($("save").disabled) return event.preventDefault();
+$("form").onsubmit = async event => {
+  event.preventDefault();
+  if ($("save").disabled || busy) return;
   const index = editing ?? items.length;
-  items[index] = draft();
-  render();
-  appear(index);
+  const next = [...items];
+  next[index] = draft();
+  if (await commitState({ events: next })) {
+    $("dlg").close();
+    appear(index);
+  }
 };
 $("no").onclick = () => $("confirm").close();
-$("yes").onclick = () => {
-  if (!$("confirm").open) return;
-  $("confirm").close();
-  removeCard(deleting);
+$("yes").onclick = async () => {
+  if (!$("confirm").open || busy) return;
+  const next = items.filter((_, index) => index !== deleting);
+  if (await commitState({ events: next }, () => removeCard(deleting))) {
+    $("confirm").close();
+  }
 };
+for (const dialog of document.querySelectorAll("dialog")) {
+  dialog.addEventListener("cancel", event => {
+    if (busy) event.preventDefault();
+  });
+}

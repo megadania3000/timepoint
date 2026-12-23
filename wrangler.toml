@@ -9,5 +9,7 @@ run_worker_first = true
 
 [[kv_namespaces]]
 binding = "COUNTDOWN_KV"
+id = "4e44dc8d1e014d75924c79f2c30f5b79"
+
 
 

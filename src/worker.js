@@ -1,8 +1,33 @@
+const dataKey = "countdown";
+const json = (value, status = 200) => Response.json(value, {
+  status, headers: { "Cache-Control": "no-store" }
+});
+
 function validEvent(item) {
   if (typeof item?.title !== "string" || !item.title.trim() || item.title.length > 60) return false;
   if (typeof item.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) return false;
   const date = new Date(item.date);
-  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(item.date);
+  if (!Number.isFinite(date.getTime()) || !date.toISOString().startsWith(item.date)) return false;
+  return item.units === undefined || (
+    Array.isArray(item.units) && item.units.length === 6 &&
+    item.units.every(value => typeof value === "boolean") && item.units.some(Boolean)
+  );
+}
+
+function validState(state) {
+  return state && Array.isArray(state.events) && state.events.every(validEvent) &&
+    (state.theme === null || state.theme === "light" || state.theme === "dark") &&
+    Number.isSafeInteger(state.revision) && state.revision >= 0;
+}
+
+async function readState(kv) {
+  const data = await kv.get(dataKey, "json");
+  // Старий формат KV містив лише масив подій.
+  const state = data === null || Array.isArray(data)
+    ? { events: data ?? [], theme: null, revision: 0 }
+    : data;
+  if (!validState(state)) throw new Error("Invalid KV data");
+  return state;
 }
 
 export default {
@@ -20,22 +45,27 @@ export default {
     if (url.pathname !== "/api/events") return env.ASSETS.fetch(request);
 
     try {
-      if (request.method === "GET") {
-        const events = await env.COUNTDOWN_KV.get("countdown", "json");
-        return Response.json(events ?? [], { headers: { "Cache-Control": "no-store" } });
-      }
-      if (request.method !== "PUT") return new Response(null, { status: 405 });
-      if (request.headers.get("Origin") !== url.origin) return new Response(null, { status: 403 });
+      if (request.method === "GET") return json(await readState(env.COUNTDOWN_KV));
+      if (request.method !== "PUT") return json({ error: "Метод не підтримується." }, 405);
+      if (request.headers.get("Origin") !== url.origin) return json({ error: "Доступ заборонено." }, 403);
 
-      const events = await request.json().catch(() => null);
-      if (!Array.isArray(events) || !events.every(validEvent)) {
-        return new Response(null, { status: 400 });
+      const next = await request.json().catch(() => null);
+      if (!validState(next)) return json({ error: "Некоректні дані." }, 400);
+
+      const current = await readState(env.COUNTDOWN_KV);
+      if (current.revision !== next.revision) {
+        return json({ error: "Список змінився на іншому пристрої. Закрий редактор і онови дані." }, 409);
       }
-      await env.COUNTDOWN_KV.put("countdown", JSON.stringify(events));
-      return new Response(null, { status: 204 });
-    } catch {
-      return new Response(null, { status: 503 });
+      const state = {
+        events: next.events.map(({ title, date, units }) => ({ title, date, units })),
+        theme: next.theme,
+        revision: Math.max(Date.now(), current.revision + 1)
+      };
+      await env.COUNTDOWN_KV.put(dataKey, JSON.stringify(state));
+      return json(state);
+    } catch (error) {
+      console.error("Countdown KV:", error);
+      return json({ error: "Не вдалося зберегти або завантажити дані. Спробуй ще раз." }, 503);
     }
   }
 };
-

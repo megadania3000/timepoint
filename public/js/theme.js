@@ -14,7 +14,6 @@ function paint() {
 }
 
 themeButton.onclick = () => {
-  theme = theme === "dark" ? "light" : "dark";
-  if (document.startViewTransition && !calm) document.startViewTransition(paint);
-  else paint();
+  const next = theme === "dark" ? "light" : "dark";
+  return commitState({ theme: next });
 };

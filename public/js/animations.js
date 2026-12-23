@@ -7,12 +7,12 @@ function appear(i,delay=0){
 }
 function removeCard(i){
   const c=document.querySelectorAll(".card")[i];
-  const done=()=>{items.splice(i,1);render()};
-  if(calm)return done();
+  if (calm || !c?.animate) return;
   c.style.overflow="hidden";c.style.pointerEvents="none";
-  c.animate([
+  return c.animate([
     {height:c.offsetHeight+"px",opacity:1,transform:"none"},
     {height:c.offsetHeight+"px",opacity:0,transform:"translateX(-60px) scale(.95)",offset:.55},
     {height:0,opacity:0,transform:"translateX(-60px) scale(.95)",paddingTop:0,paddingBottom:0,marginBottom:0,borderWidth:0}
-  ],{duration:480,easing:"ease-in-out",fill:"forwards"}).onfinish=done;
+  ],{duration:480,easing:"ease-in-out",fill:"forwards"}).finished.catch(() => {});
 }
+
