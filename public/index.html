@@ -676,7 +676,7 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
       gap: 7px;
-      margin-top: 4px;
+      margin-top: 6px;
     }
 
     .card-unit-box {
@@ -771,11 +771,13 @@
 
     .event-sub { font-size: 12px; color: var(--muted); }
 
-    .event-mini {
-      font-size: 13px;
-      font-variant-numeric: tabular-nums;
-      color: var(--ink);
-      font-weight: 550;
+    .event-status {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-top: 2px;
     }
 
     .event-btns { display: flex; gap: 6px; flex-shrink: 0; }
@@ -1106,7 +1108,6 @@
     const DEFAULT_UNITS = ["days", "hours", "minutes", "seconds"];
     const STORAGE_KEY = "tp-events-v1";
     const INITIALIZED_KEY = "tp-initialized-v1";
-    const SPACE_KEY = "tp-space-v1";
     const THEME_KEY = "tp-theme-v1";
     const STYLE_KEY = "tp-style-v1";
     const VIEW_KEY = "tp-view-v1";
@@ -1377,66 +1378,12 @@
     let selectedId = events[0]?.id || null;
     let editingId = null;
     let pendingDeleteId = null;
-    let syncTimer = null;
-    let hasRemoteState = false;
 
-    function getSpace() {
-      try { return (localStorage.getItem(SPACE_KEY) || "default").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) || "default"; }
-      catch { return "default"; }
-    }
-
-    function setSyncStatus(text, tone = "local") {
-      const textEl = $("syncText");
-      const dotEl = $("syncDot");
-      if (textEl) textEl.textContent = text;
-      const colors = { synced: "#22b87a", syncing: "#f59f00", offline: "#fa5252", local: "#868e96" };
-      if (dotEl) dotEl.style.background = colors[tone] || colors.local;
-    }
-
-    async function pushState({ keepalive = false } = {}) {
-      setSyncStatus("Синхронізація…", "syncing");
-      try {
-        const res = await fetch(`/api/state?space=${encodeURIComponent(getSpace())}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          keepalive,
-          body: JSON.stringify({ events })
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        hasRemoteState = true;
-        setSyncStatus("Хмара KV", "synced");
-      } catch { setSyncStatus("Офлайн-кеш", "offline"); }
-    }
-
-    function persist(sync = true) {
+    function persist() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
         localStorage.setItem(INITIALIZED_KEY, "1");
       } catch {}
-      if (sync) {
-        clearTimeout(syncTimer);
-        syncTimer = setTimeout(() => { syncTimer = null; pushState(); }, 250);
-      }
-    }
-
-    async function pullState() {
-      try {
-        const res = await fetch(`/api/state?space=${encodeURIComponent(getSpace())}&t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        if (data && data.exists === true) {
-          events = normalizeList(data.events);
-          hasRemoteState = true;
-          if (!events.some((e) => e.id === selectedId)) selectedId = events[0]?.id || null;
-          persist(false);
-          renderAll();
-          setSyncStatus("Хмара KV", "synced");
-        } else if (!hasRemoteState && events.some((e) => !e.sample)) {
-          pushState();
-        } else {
-          setSyncStatus("Локальний режим", "local");
-        }
-      } catch { setSyncStatus("Офлайн-кеш", "offline"); }
     }
 
     function showDialogSafe(dialog) {
@@ -1483,16 +1430,8 @@
       const ev = events.find((e) => e.id === id);
       if (!ev) return;
       pendingDeleteId = id;
-      $("confirmText").textContent = `Подія «${ev.name}» буде видалена з цього пристрою та хмари.`;
+      $("confirmText").textContent = `Подія «${ev.name}» буде видалена з цього пристрою.`;
       showDialogSafe($("confirmDialog"));
-    }
-
-    function formatShort(ev, now) {
-      const target = Date.parse(ev.date);
-      const isFuture = target > now;
-      const parts = diffUnits(Math.min(now, target), Math.max(now, target), ev.units).slice(0, 3);
-      const text = parts.map((p) => `${p.count} ${p.label}`).join(" · ");
-      return `${isFuture ? "До події" : "Минуло"}: ${text}`;
     }
 
     function renderList() {
@@ -1549,12 +1488,12 @@
           btns.append(editBtn, delBtn);
           top.append(titleBtn, btns);
 
-          const mini = document.createElement("div");
-          mini.className = "event-mini";
-          mini.dataset.eventId = ev.id;
-          mini.textContent = formatShort(ev, now);
+          const status = document.createElement("div");
+          status.className = "event-status";
+          status.dataset.statusId = ev.id;
+          status.textContent = Date.parse(ev.date) > now ? "До події" : "Минуло";
 
-          card.append(top, sub, mini);
+          card.append(top, sub, status);
 
           const target = Date.parse(ev.date);
           const vals = diffUnits(Math.min(now, target), Math.max(now, target), ev.units);
@@ -1678,9 +1617,12 @@
 
     function tick() {
       const now = Date.now();
-      for (const el of document.querySelectorAll(".event-mini")) {
-        const ev = events.find((e) => e.id === el.dataset.eventId);
-        if (ev) el.textContent = formatShort(ev, now);
+      for (const el of document.querySelectorAll("[data-status-id]")) {
+        const ev = events.find((e) => e.id === el.dataset.statusId);
+        if (ev) {
+          const nextText = Date.parse(ev.date) > now ? "До події" : "Минуло";
+          if (el.textContent !== nextText) el.textContent = nextText;
+        }
       }
       for (const grid of document.querySelectorAll("[data-card-grid]")) {
         const ev = events.find((e) => e.id === grid.dataset.cardGrid);
@@ -1723,7 +1665,7 @@
       if (editingId) events = events.map((x) => (x.id === editingId ? item : x));
       else events.unshift(item);
       selectedId = item.id;
-      persist(true);
+      persist();
       closeDialogSafe($("editorDialog"));
       renderAll();
       showToast(editingId ? "Подію оновлено" : "Подію додано");
@@ -1739,7 +1681,7 @@
       events = events.filter((e) => e.id !== pendingDeleteId);
       if (selectedId === pendingDeleteId) selectedId = events[0]?.id || null;
       pendingDeleteId = null;
-      persist(true);
+      persist();
       closeDialogSafe($("confirmDialog"));
       renderAll();
       showToast("Подію видалено");
@@ -1749,17 +1691,7 @@
     $("cancelBtn").addEventListener("click", () => closeDialogSafe($("editorDialog")));
 
     renderAll();
-    pullState();
     setInterval(tick, 250);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) pullState(); });
-    window.addEventListener("pageshow", () => { pullState(); });
-    window.addEventListener("pagehide", () => {
-      if (syncTimer) {
-        clearTimeout(syncTimer);
-        syncTimer = null;
-        pushState({ keepalive: true });
-      }
-    });
   </script>
 </body>
 </html>
