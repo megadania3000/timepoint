@@ -44,6 +44,6 @@
 - Ключ countdown містить обʼєкт events, theme, revision. Попередній масив подій підтримується.
 - API /api/events: GET читає стан, PUT зберігає його.
 
-Завантаж репозиторій у GitHub і підключи його до Cloudflare Workers Builds. Назва Worker має збігатися з wrangler.toml. Команда розгортання — npx wrangler deploy. У налаштуваннях Worker додай секрет PASSWORD для наявного захисту входу. Імʼя користувача в браузері — admin. Секрет зберігай у Cloudflare.
+Завантаж репозиторій у GitHub і підключи його до Cloudflare Workers Builds. Назва Worker має збігатися з wrangler.toml. Команда розгортання — npx wrangler deploy.
 
 Документація Cloudflare: https://developers.cloudflare.com/kv/concepts/kv-bindings/

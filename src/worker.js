@@ -33,15 +33,6 @@ async function readState(kv) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (!env.PASSWORD) return new Response("Задай PASSWORD", { status: 503 });
-    const bytes = new TextEncoder().encode("admin:" + env.PASSWORD);
-    const expected = "Basic " + btoa(String.fromCharCode(...bytes));
-    if (request.headers.get("Authorization") !== expected) {
-      return new Response(null, {
-        status: 401,
-        headers: { "WWW-Authenticate": 'Basic realm="Countdown", charset="UTF-8"' }
-      });
-    }
     if (url.pathname !== "/api/events") return env.ASSETS.fetch(request);
 
     try {
