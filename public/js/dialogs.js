@@ -26,8 +26,8 @@ function updatePreview() {
 }
 
 function openEditor(index) {
-  editing = index;
   const item = index === null ? null : items[index];
+  editing = item ?? { id: crypto.randomUUID(), createdAt: Date.now() };
   $("head").textContent = item ? "Редагувати подію" : "Нова подія";
   $("title").value = item?.title ?? "";
   $("date").value = item?.date ?? "";
@@ -43,19 +43,17 @@ $("cancel").onclick = () => $("dlg").close();
 $("form").onsubmit = async event => {
   event.preventDefault();
   if ($("save").disabled || busy) return;
-  const index = editing ?? items.length;
-  const next = [...items];
-  next[index] = draft();
-  if (await commitState({ events: next })) {
+  const updated = { ...editing, ...draft() };
+  if (await commitState({ event: updated })) {
     $("dlg").close();
-    appear(index);
+    appear(items.findIndex(item => item.id === updated.id));
   }
 };
 $("no").onclick = () => $("confirm").close();
 $("yes").onclick = async () => {
   if (!$("confirm").open || busy) return;
-  const next = items.filter((_, index) => index !== deleting);
-  if (await commitState({ events: next }, () => removeCard(deleting))) {
+  const index = items.findIndex(item => item.id === deleting);
+  if (await commitState({ deleteId: deleting }, () => removeCard(index))) {
     $("confirm").close();
   }
 };

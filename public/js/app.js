@@ -21,7 +21,6 @@ function showStatus(message = "", retry = false) {
 function applyState(state, initial = false) {
   const changed = initial || JSON.stringify(items) !== JSON.stringify(state.events);
   items = state.events;
-  revision = state.revision;
   savedTheme = state.theme;
   if (savedTheme && theme !== savedTheme) {
     theme = savedTheme;
@@ -38,10 +37,8 @@ async function refresh() {
   try {
     const state = await loadState();
     if (busy || document.querySelector("dialog[open]")) return;
-    if (state.revision >= revision) {
-      applyState(state, !ready);
-      ready = true;
-    }
+    applyState(state, !ready);
+    ready = true;
     showStatus();
   } catch {
     showStatus(ready ? "Немає зв’язку з Cloudflare." : "Не вдалося завантажити події.", true);

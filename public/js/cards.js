@@ -14,7 +14,7 @@ function render(){
     c.querySelector("h2").textContent=it.title;
     const [edit,del]=c.querySelectorAll("button");
     edit.onclick=()=>openEditor(i);
-    del.onclick=()=>{deleting=i;$("qname").textContent=it.title;$("confirm").showModal()};
+    del.onclick=()=>{deleting=it.id;$("qname").textContent=it.title;$("confirm").showModal()};
     $("list").append(c);
   });
   tick();
