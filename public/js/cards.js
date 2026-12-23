@@ -28,7 +28,7 @@ function tick() {
     const past = date <= now;
     if (label.dataset.past !== String(past)) {
       label.dataset.past = String(past);
-      label.textContent = (past ? "Від " : "До ") + date.toLocaleDateString("uk-UA", {
+      label.textContent = (past ? "Минула подія · " : "Майбутня подія · ") + date.toLocaleDateString("uk-UA", {
         day: "numeric", month: "long", year: "numeric"
       });
     }
