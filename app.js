@@ -10,6 +10,7 @@ const units = [
 const defaults = ["days","hours","minutes","seconds"];
 const key = "chas-events-v1";
 const spaceKey = "chas-space-v1";
+const updatedAtKey = "chas-updated-at-v1";
 const $ = id => document.getElementById(id);
 const viewKey="chas-view-v1";
 let view="list";
@@ -82,6 +83,8 @@ let storageAvailable=true;
 let syncState="local"; // "local" | "syncing" | "synced" | "offline"
 let syncTimer=null;
 let hasRemoteData=false;
+let localUpdatedAt="";
+try { localUpdatedAt=localStorage.getItem(updatedAtKey) || ""; } catch {}
 try {
   const raw=localStorage.getItem(key);
   const parsed=raw ? JSON.parse(raw) : null;
@@ -104,7 +107,7 @@ function updateStatus() {
   }
 }
 
-async function pushToKV() {
+async function pushToKV({ keepalive = false } = {}) {
   const space=getSpace();
   syncState="syncing";
   updateStatus();
@@ -112,7 +115,8 @@ async function pushToKV() {
     const res=await fetch(`/api/state?space=${encodeURIComponent(space)}`,{
       method:"PUT",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({events})
+      keepalive,
+      body:JSON.stringify({events, updatedAt:localUpdatedAt})
     });
     if(!res.ok) throw new Error("HTTP "+res.status);
     syncState="synced";
@@ -128,6 +132,10 @@ function scheduleKVSync() {
 }
 
 function save(sync=true) {
+  if(sync) {
+    localUpdatedAt=new Date().toISOString();
+    try { localStorage.setItem(updatedAtKey,localUpdatedAt); } catch {}
+  }
   try { localStorage.setItem(key,JSON.stringify(events)); storageAvailable=true; }
   catch { storageAvailable=false; }
   updateStatus();
@@ -297,14 +305,30 @@ $("close").onclick=$("cancel").onclick=()=>$("editor").close();
 async function hydrateFromKV() {
   const space=getSpace();
   try {
-    const res=await fetch(`/api/state?space=${encodeURIComponent(space)}`,{cache:"no-store"});
+    const res=await fetch(`/api/state?space=${encodeURIComponent(space)}&t=${Date.now()}`,{cache:"no-store"});
     if(!res.ok) throw new Error("HTTP "+res.status);
     const data=await res.json();
     const remote=filterEvents(data?.events);
-    if(remote && remote.length) {
+    const remoteTime=Date.parse(data?.updatedAt || "") || 0;
+    const localTime=Date.parse(localUpdatedAt || "") || 0;
+    if(remote && remote.length && remoteTime>=localTime) {
       events=remote;
+      localUpdatedAt=data.updatedAt || localUpdatedAt;
+      try { localStorage.setItem(updatedAtKey,localUpdatedAt); } catch {}
       hasRemoteData=true;
       if(!events.some(e=>e.id===selectedId)) selectedId=events[0]?.id || null;
+      save(false);
+      syncState="synced";
+      updateStatus();
+      renderList();
+      renderDetail();
+    } else if(remote && remote.length && localTime>remoteTime) {
+      pushToKV();
+    } else if(remote && !remote.length && hasRemoteData && remoteTime>=localTime) {
+      events=[];
+      localUpdatedAt=data.updatedAt || localUpdatedAt;
+      try { localStorage.setItem(updatedAtKey,localUpdatedAt); } catch {}
+      selectedId=null;
       save(false);
       syncState="synced";
       updateStatus();
@@ -326,3 +350,5 @@ renderList();renderDetail();
 hydrateFromKV();
 setInterval(tick,250);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden) { tick(); hydrateFromKV(); }});
+window.addEventListener("pageshow",()=>{ tick(); hydrateFromKV(); });
+window.addEventListener("pagehide",()=>{ if(syncState!=="synced") pushToKV({keepalive:true}); });
