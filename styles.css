@@ -1,0 +1,88 @@
+﻿/* The clock is drawn in a square SVG viewport and centered in its tile. */
+.brand-icon{display:grid;place-items:center;line-height:0;flex:none}
+.brand-icon svg{display:block;width:27px;height:27px}
+@media(max-width:700px){.brand-icon svg{width:24px;height:24px}}
+.style-swatch{display:inline-block;width:25px;height:25px;flex:none;border-radius:8px;border:1px solid #87978b}
+.style-swatch.classic{background:#dce7d3}
+.style-swatch.skeuo{background:linear-gradient(#bce9ff,#429dde 49%,#1475be 50%,#66b8ed);border-color:#377ba9;box-shadow:inset 0 1px 2px #fff9}
+.style-swatch.glass{background:linear-gradient(135deg,#e1e7eb,#a7b6c3 65%,#cbd4db);border-color:#96a6b3;box-shadow:inset 0 1px 2px #fff}
+
+/* Skeuomorphism вЂ” warm metal, raised edges and recessed counters. */
+:root[data-style="skeuo"]{
+  --bg:#c9cdd0;--paper:#f7f7f5;--ink:#252d35;--muted:#53606b;
+  --line:#a0a9b0;--soft:#dce1e5;--green:#176caa;--lime:#e9f7ff
+}
+:root[data-style="skeuo"] body{
+  background-color:var(--bg);
+  background-image:repeating-linear-gradient(0deg,#fff2 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(90deg,#26374712 0 1px,transparent 1px 3px)
+}
+:root[data-style="skeuo"] .topbar{
+  padding:0 16px;border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;
+  background:repeating-linear-gradient(0deg,#fff2 0 1px,transparent 1px 3px),
+    linear-gradient(#edf0f2,#c3c9ce 50%,#b1b9c0 51%,#d1d6da);
+  box-shadow:inset 0 1px 0 #fff9,0 2px 5px #27344235
+}
+:root[data-style="skeuo"] .brand,
+:root[data-style="skeuo"] h1{text-shadow:0 1px 0 #fff9}
+:root[data-style="skeuo"] .brand-dot{color:#267db3}
+:root[data-style="skeuo"] .brand-icon,
+:root[data-style="skeuo"] .primary,
+:root[data-style="skeuo"] .settings-btn,
+:root[data-style="skeuo"] .add{
+  color:#fff;background:linear-gradient(#a6dfff 0%,#4fa9e7 48%,#1476bc 50%,#48a1df 100%);
+  border:1px solid #21689c;
+  box-shadow:inset 0 1px 1px #fff9,inset 0 -1px 1px #15548688,0 2px 3px #26374744;
+  text-shadow:0 1px 1px #164c79
+}
+:root[data-style="skeuo"] .event-item,
+:root[data-style="skeuo"] .event-item:hover,
+:root[data-style="skeuo"] dialog{
+  background:linear-gradient(155deg,var(--paper),var(--soft));
+  border:1px solid var(--line);
+  box-shadow:inset 0 1px 1px #fff9,0 2px 5px #27344235
+}
+:root[data-style="skeuo"] .hero{
+  background:linear-gradient(155deg,#427da4,#234b6b 60%,#173b58);
+  border:1px solid #274c68;box-shadow:inset 0 1px 1px #fff7,0 3px 8px #27344244
+}
+:root[data-style="skeuo"] .card-unit,
+:root[data-style="skeuo"] .time-box{
+  background:linear-gradient(160deg,#8094a322,#ffffff33);
+  border:1px solid #8394a366;
+  box-shadow:inset 0 2px 4px #344c6233,0 1px 1px #fff8
+}
+:root[data-style="skeuo"] .card-unit strong{color:var(--ink);text-shadow:0 1px 0 #fff8}
+:root[data-style="skeuo"] .event-badge[data-state="future"]{
+  background:linear-gradient(#e0f3ff,#a6d6f1);color:#164d73;border:1px solid #83b9da
+}
+:root[data-style="skeuo"] .edit{
+  background:linear-gradient(#5c9cc6,#24618b);border-color:#84b1cf;
+  box-shadow:inset 0 1px 1px #fff6,0 2px 3px #102e4544
+}
+:root[data-style="skeuo"][data-theme="dark"]{
+  --bg:#30363d;--paper:#414950;--ink:#f0f3f6;--muted:#b9c5cf;
+  --line:#626e78;--soft:#343c44;--green:#176caa
+}
+@media(prefers-color-scheme:dark){
+  :root[data-style="skeuo"][data-theme="system"]{
+    --bg:#30363d;--paper:#414950;--ink:#f0f3f6;--muted:#b9c5cf;
+    --line:#626e78;--soft:#343c44;--green:#176caa
+  }
+}
+:root[data-style="skeuo"][data-theme="dark"] .topbar{
+  background:linear-gradient(#505a63,#343c44 52%,#454f58)
+}
+:root[data-style="skeuo"][data-theme="dark"] .brand,
+:root[data-style="skeuo"][data-theme="dark"] h1,
+:root[data-style="skeuo"][data-theme="dark"] .card-unit strong{text-shadow:none}
+@media(prefers-color-scheme:dark){
+  :root[data-style="skeuo"][data-theme="system"] .topbar{
+    background:linear-gradient(#505a63,#343c44 52%,#454f58)
+  }
+  :root[data-style="skeuo"][data-theme="system"] .brand,
+  :root[data-style="skeuo"][data-theme="system"] h1,
+  :root[data-style="skeuo"][data-theme="system"] .card-unit strong{text-shadow:none}
+}
+
+
