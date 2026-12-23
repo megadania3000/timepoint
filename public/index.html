@@ -25,9 +25,9 @@
 <div id="list"></div>
 </main>
 
-<dialog id="dlg" class="glass">
+<dialog id="dlg" class="glass" aria-labelledby="head">
 <form id="form" method="dialog">
-<h2 id="head"></h2>
+<h2 id="head" tabindex="-1" autofocus></h2>
 <label>Назва<input id="title" required maxlength="60"></label>
 <label id="date-label" for="date">Дата</label>
 <input id="date" type="date" min="0001-01-01" max="9999-12-31" required>

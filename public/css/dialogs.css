@@ -57,3 +57,4 @@ html:has(#dlg[open]),body:has(#dlg[open]){overflow:hidden;overscroll-behavior:no
 #calendar-today{color:#245ebd}
 :root[data-theme=dark] #calendar-today{color:#a7c7ff}
 
+#head:focus{outline:none}

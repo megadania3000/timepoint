@@ -37,6 +37,7 @@ function openEditor(index) {
   checks.forEach((box, i) => box.checked = units[i]);
   updatePreview();
   $("dlg").showModal();
+  $("head").focus({ preventScroll: true });
 }
 
 $("form").oninput = updatePreview;
