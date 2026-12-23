@@ -1,0 +1,12 @@
+name = "timepoint"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[kv_namespaces]]
+binding = "TIMEPOINT_KV"
+id = "4e44dc8d1e014d75924c79f2c30f5b79"
